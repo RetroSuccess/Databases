@@ -1,0 +1,251 @@
+DROP DATABASE IF EXISTS `RGI Trucking`;
+CREATE DATABASE `RGI Trucking`;
+USE `RGI Trucking`;
+CREATE TABLE TRUCK (
+ Truck_ID VARCHAR(20) PRIMARY KEY,
+ Truck_Desc VARCHAR(100) NOT NULL
+);
+CREATE TABLE ROUTE (
+ Route_ID VARCHAR(10) PRIMARY KEY,
+ Route_Name VARCHAR(50) NOT NULL
+);
+-- The employee super class:
+CREATE TABLE EMPLOYEE (
+ Emp_ID VARCHAR(15) PRIMARY KEY,
+ Emp_Name VARCHAR(50) NOT NULL,
+ Emp_Surname VARCHAR(50) NOT NULL,
+ Emp_Type ENUM('Driver', 'Dispatcher', 'FirstResponder', 'Mechanic', 'Clerk') NOT NULL,
+ Phone VARCHAR(15),
+ Email VARCHAR(100),
+ Hire_Date DATE
+8
+);
+-- The employee subclasses:
+-- The driver subclass
+CREATE TABLE DRIVER (
+ Driver_ID VARCHAR(10) PRIMARY KEY,
+ Emp_ID VARCHAR(15) UNIQUE NOT NULL,
+ License_Type INT NOT NULL,
+ Driver_Desc VARCHAR(50) NOT NULL,
+ Truck_ID VARCHAR(20),
+ FOREIGN KEY (Emp_ID) REFERENCES EMPLOYEE(Emp_ID) ON DELETE CASCADE,
+ FOREIGN KEY (Truck_ID) REFERENCES TRUCK(Truck_ID)
+);
+-- The dispatcher subclass
+CREATE TABLE DISPATCHER (
+ Dispatcher_ID VARCHAR(10) PRIMARY KEY,
+ Emp_ID VARCHAR(15) UNIQUE NOT NULL,
+ Shift_Start TIME,
+ Shift_End TIME,
+ Years_Experience INT,
+ Certification_Level VARCHAR(30),
+ FOREIGN KEY (Emp_ID) REFERENCES EMPLOYEE(Emp_ID) ON DELETE CASCADE
+);
+-- First responder subclass
+CREATE TABLE FIRST_RESPONDER (
+ Responder_ID VARCHAR(10) PRIMARY KEY,
+ Emp_ID VARCHAR(15) UNIQUE NOT NULL,
+ Medical_Cert_Level VARCHAR(30),
+ Emergency_Kit_ID VARCHAR(20),
+ Response_Zone VARCHAR(50),
+9
+ FOREIGN KEY (Emp_ID) REFERENCES EMPLOYEE(Emp_ID) ON DELETE CASCADE
+);
+-- The mechanic subclass
+CREATE TABLE MECHANIC (
+ Mechanic_ID VARCHAR(10) PRIMARY KEY,
+ Emp_ID VARCHAR(15) UNIQUE NOT NULL,
+ Specialization VARCHAR(50),
+ Certification_Date DATE,
+ Workshop_Location VARCHAR(50),
+ FOREIGN KEY (Emp_ID) REFERENCES EMPLOYEE(Emp_ID) ON DELETE CASCADE
+);
+-- The clerk subclass
+CREATE TABLE CLERK (
+ Clerk_ID VARCHAR(10) PRIMARY KEY,
+ Emp_ID VARCHAR(15) UNIQUE NOT NULL,
+ Admin_Level VARCHAR(20),
+ Desk_Location VARCHAR(20),
+ Department VARCHAR(50),
+ FOREIGN KEY (Emp_ID) REFERENCES EMPLOYEE(Emp_ID) ON DELETE CASCADE
+);
+-- The relationships:
+-- DRIVER_ROUTE
+CREATE TABLE DRIVER_ROUTE (
+ Driver_ID VARCHAR(10),
+ Route_ID VARCHAR(10),
+ Assigned_Date DATE,
+ PRIMARY KEY (Driver_ID, Route_ID),
+ FOREIGN KEY (Driver_ID) REFERENCES DRIVER(Driver_ID),
+ FOREIGN KEY (Route_ID) REFERENCES ROUTE(Route_ID)
+10
+);
+-- ROUTE_ASSIGN (Dispatcher assigns the routes to the trucks)
+CREATE TABLE ROUTE_ASSIGN (
+ Assign_ID INT PRIMARY KEY AUTO_INCREMENT,
+ Dispatcher_ID VARCHAR(10) NOT NULL,
+ Truck_ID VARCHAR(20) NOT NULL,
+ Route_ID VARCHAR(10) NOT NULL,
+ Assign_Date DATE NOT NULL,
+ Assign_Time TIME,
+ Status ENUM('Scheduled', 'InProgress', 'Completed', 'Cancelled') DEFAULT 'Scheduled',
+ Notes TEXT,
+ FOREIGN KEY (Dispatcher_ID) REFERENCES DISPATCHER(Dispatcher_ID),
+ FOREIGN KEY (Truck_ID) REFERENCES TRUCK(Truck_ID),
+ FOREIGN KEY (Route_ID) REFERENCES ROUTE(Route_ID)
+);
+-- LICENSE_VALIDATION (The dispatcher makes sure the drivers got licenses)
+CREATE TABLE LICENSE_VALIDATION (
+ Validation_ID INT PRIMARY KEY AUTO_INCREMENT,
+ Dispatcher_ID VARCHAR(10) NOT NULL,
+ Driver_ID VARCHAR(10) NOT NULL,
+ Validation_Date DATE NOT NULL,
+ License_Number VARCHAR(30),
+ License_Expiry_Date DATE,
+ Is_Valid BOOLEAN DEFAULT TRUE,
+ Comments TEXT,
+ FOREIGN KEY (Dispatcher_ID) REFERENCES DISPATCHER(Dispatcher_ID),
+ FOREIGN KEY (Driver_ID) REFERENCES DRIVER(Driver_ID)
+);
+-- EMERGENCY (The first responder goes to the emergencies)
+11
+CREATE TABLE EMERGENCY (
+ Emerg_ID INT PRIMARY KEY AUTO_INCREMENT,
+ Dispatcher_ID VARCHAR(10) NOT NULL,
+ Responder_ID VARCHAR(10) NOT NULL,
+ Route_ID VARCHAR(10) NOT NULL,
+ Location_KM DECIMAL(8,2),
+ Description TEXT NOT NULL,
+ Report_Date DATE NOT NULL,
+ Report_Time TIME,
+ Severity_Level INT CHECK (Severity_Level BETWEEN 1 AND 5),
+ Resolution_Status ENUM('Open', 'InProgress', 'Resolved', 'Closed') DEFAULT 'Open',
+ Resolution_Notes TEXT,
+ FOREIGN KEY (Dispatcher_ID) REFERENCES DISPATCHER(Dispatcher_ID),
+ FOREIGN KEY (Responder_ID) REFERENCES FIRST_RESPONDER(Responder_ID),
+ FOREIGN KEY (Route_ID) REFERENCES ROUTE(Route_ID)
+);
+-- MAINTENANCE_LOG (Clerk logs the maintenance query with the mechanic)
+CREATE TABLE MAINTENANCE_LOG (
+ Log_ID INT PRIMARY KEY AUTO_INCREMENT,
+ Clerk_ID VARCHAR(10) NOT NULL,
+ Mechanic_ID VARCHAR(10) NOT NULL,
+ Truck_ID VARCHAR(20) NOT NULL,
+ Description TEXT NOT NULL,
+ Log_Date DATE NOT NULL,
+ Log_Time TIME,
+ Priority_Level INT CHECK (Priority_Level BETWEEN 1 AND 5),
+ Status ENUM('Pending', 'Assigned', 'InProgress', 'Completed', 'Cancelled') DEFAULT 'Pending',
+ Assigned_Date DATE,
+ Completion_Date DATE,
+ Mechanic_Notes TEXT,
+ FOREIGN KEY (Clerk_ID) REFERENCES CLERK(Clerk_ID),
+12
+ FOREIGN KEY (Mechanic_ID) REFERENCES MECHANIC(Mechanic_ID),
+ FOREIGN KEY (Truck_ID) REFERENCES TRUCK(Truck_ID)
+);
+-- DISPATCHER_SHIFT (The clerk assigns the shifts to the dispatchers)
+CREATE TABLE DISPATCHER_SHIFT (
+ Shift_ID INT PRIMARY KEY AUTO_INCREMENT,
+ Clerk_ID VARCHAR(10) NOT NULL,
+ Dispatcher_ID VARCHAR(10) NOT NULL,
+ Shift_Date DATE NOT NULL,
+ Shift_Type ENUM('Morning', 'Afternoon', 'Night') NOT NULL,
+ Start_Time TIME,
+ End_Time TIME,
+ Notes TEXT,
+ FOREIGN KEY (Clerk_ID) REFERENCES CLERK(Clerk_ID),
+ FOREIGN KEY (Dispatcher_ID) REFERENCES DISPATCHER(Dispatcher_ID)
+);
+-- Putting in TRUCK data
+INSERT INTO TRUCK (Truck_ID, Truck_Desc) VALUES
+('FG 87 FB ZN', 'Purple with yellow trim'),
+('FF 88 HH ZN', 'Blue'),
+('DDD ZN', 'Northen Blue'),
+('KING S ZN', 'Gold with gold rims'),
+('LITTLE ZN', 'Pink with mocking jay hood ornament'),
+('1 MAN ZN', 'White'),
+('HY PP FG ZN', 'Red'),
+('HOLD ZN', 'Black');
+-- Putting in ROUTE data
+INSERT INTO ROUTE (Route_ID, Route_Name) VALUES
+('N3', 'N3'),
+13
+('M4', 'M4'),
+('N2', 'N2'),
+('M16', 'M16'),
+('N1', 'N1'),
+('N7', 'N7'),
+('M27', 'M27'),
+('N4', 'N4');
+-- Adding the EMPLOYEE records for drivers
+INSERT INTO EMPLOYEE (Emp_ID, Emp_Name, Emp_Surname, Emp_Type, Hire_Date) VALUES
+('EMP-D25', 'John', 'Snow', 'Driver', '2020-01-15'),
+('EMP-F45', 'Aegon', 'Targaryen', 'Driver', '2019-03-20'),
+('EMP-G56', 'Rob', 'Stark', 'Driver', '2021-06-10'),
+('EMP-F70', 'Jamie', 'Lannister', 'Driver', '2018-11-05'),
+('EMP-Z56', 'Petyr', 'Baelish', 'Driver', '2022-02-28'),
+('EMP-Q34', 'Jagen', 'Hghar', 'Driver', '2020-08-14'),
+('EMP-P90', 'Theon', 'Greyjoy', 'Driver', '2021-12-01'),
+('EMP-T89', 'Hodor', 'Hodor', 'Driver', '2019-09-22');
+-- Putting in the DRIVER records
+INSERT INTO DRIVER (Driver_ID, Emp_ID, License_Type, Driver_Desc, Truck_ID) VALUES
+('RGI-D25', 'EMP-D25', 2, 'Class B', 'FG 87 FB ZN'),
+('RGI-F45', 'EMP-F45', 1, 'Class A', 'FF 88 HH ZN'),
+('RGI-G56', 'EMP-G56', 1, 'Class A', 'DDD ZN'),
+('RGI-F70', 'EMP-F70', 1, 'Class A', 'KING S ZN'),
+('RGI-Z56', 'EMP-Z56', 3, 'Class C', 'LITTLE ZN'),
+('RGI-Q34', 'EMP-Q34', 1, 'Class A', '1 MAN ZN'),
+('RGI-P90', 'EMP-P90', 3, 'Class C', 'HY PP FG ZN'),
+('RGI-T89', 'EMP-T89', 2, 'Class B', 'HOLD ZN');
+-- Putting in DRIVER_ROUTE assignments
+INSERT INTO DRIVER_ROUTE (Driver_ID, Route_ID, Assigned_Date) VALUES
+14
+('RGI-D25', 'N3', '2024-01-01'),
+('RGI-F45', 'M4', '2024-01-01'),
+('RGI-G56', 'N2', '2024-01-01'),
+('RGI-F70', 'M16', '2024-01-01'),
+('RGI-Z56', 'N1', '2024-01-01'),
+('RGI-Q34', 'N7', '2024-01-01'),
+('RGI-P90', 'M27', '2024-01-01'),
+('RGI-T89', 'N4', '2024-01-01');
+-- Putting in my stuff:
+INSERT INTO EMPLOYEE (Emp_ID, Emp_Name, Emp_Surname, Emp_Type, Hire_Date) VALUES
+('EMP-DBS', 'Zaiyaan', 'Jattiem', 'Driver', '2024-01-01');
+INSERT INTO DRIVER (Driver_ID, Emp_ID, License_Type, Driver_Desc, Truck_ID) VALUES
+('RGI-DBS', 'EMP-DBS', 1, 'Class A', '1 MAN ZN');
+INSERT INTO DRIVER_ROUTE (Driver_ID, Route_ID, Assigned_Date) VALUES
+('RGI-DBS', 'N1', '2024-01-01');
+
+SELECT
+.Driver_ID,
+ e.Emp_Name AS Driver_Name,
+ e.Emp_Surname AS Driver_Surname,
+ d.License_Type,
+ d.Driver_Desc,
+ t.Truck_ID,
+ t.Truck_Desc,
+ r.Route_ID,
+ disp.Emp_Name AS Dispatcher_Name,
+ fr.Emp_Name AS First_Responder_Name,
+15
+ m.Emp_Name AS Mechanic_Name,
+ c.Emp_Name AS Clerk_Name,
+ ml.Status AS Maintenance_Status
+FROM DRIVER d
+JOIN EMPLOYEE e ON d.Emp_ID = e.Emp_ID
+LEFT JOIN TRUCK t ON d.Truck_ID = t.Truck_ID
+LEFT JOIN DRIVER_ROUTE dr ON d.Driver_ID = dr.Driver_ID
+LEFT JOIN ROUTE r ON dr.Route_ID = r.Route_ID
+LEFT JOIN ROUTE_ASSIGN ra ON ra.Truck_ID = d.Truck_ID
+LEFT JOIN DISPATCHER dis ON ra.Dispatcher_ID = dis.Dispatcher_ID
+LEFT JOIN EMPLOYEE disp ON dis.Emp_ID = disp.Emp_ID
+LEFT JOIN EMERGENCY em ON em.Route_ID = r.Route_ID
+LEFT JOIN FIRST_RESPONDER fr_res ON em.Responder_ID = fr_res.Responder_ID
+LEFT JOIN EMPLOYEE fr ON fr_res.Emp_ID = fr.Emp_ID
+LEFT JOIN MAINTENANCE_LOG ml ON ml.Truck_ID = d.Truck_ID
+LEFT JOIN MECHANIC mech ON ml.Mechanic_ID = mech.Mechanic_ID
+LEFT JOIN EMPLOYEE m ON mech.Emp_ID = m.Emp_ID
+LEFT JOIN CLERK cl ON ml.Clerk_ID = cl.Clerk_ID
+LEFT JOIN EMPLOYEE c ON cl.Emp_ID = c.Emp_ID
+ORDER BY d.Driver_ID, r.Route_ID;
